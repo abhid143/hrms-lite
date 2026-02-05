@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Attendance Management</h2>
+
+<div class="card">
+    <h3>Mark Attendance</h3>
+
+    <form id="attendanceForm">
+        <input
+            type="text"
+            placeholder="Employee ID"
+            id="att_employee_id"
+            required
+        >
+
+        <input
+            type="date"
+            id="date"
+            required
+        >
+
+        <select id="status" required>
+            <option value="">Select Status</option>
+            <option value="Present">Present</option>
+            <option value="Absent">Absent</option>
+        </select>
+
+        <button type="submit">Mark Attendance</button>
+    </form>
+
+    <p id="attendanceMessage" class="muted"></p>
+</div>
+
+<div class="card">
+    <h3>View Attendance Records</h3>
+
+    <input
+        type="text"
+        placeholder="Employee ID"
+        id="searchEmployee"
+    >
+    <button onclick="loadAttendance()">View</button>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody id="attendanceTable"></tbody>
+    </table>
+</div>
+
+<script>
+/* ---------- MARK ATTENDANCE ---------- */
+document.getElementById("attendanceForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const payload = {
+        employee_id: document.getElementById("att_employee_id").value,
+        date: document.getElementById("date").value,
+        status: document.getElementById("status").value
+    };
+
+    const message = document.getElementById("attendanceMessage");
+    message.innerText = "Saving attendance...";
+    message.style.color = "black";
+
+    const res = await fetch("/attendance/", {   // ✅ FIXED HERE (trailing slash)
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+    });
+
+    if (res.ok) {
+        message.innerText = "Attendance marked successfully";
+        message.style.color = "green";
+        e.target.reset();
+    } else {
+        const err = await res.json();
+        message.innerText = err.detail || "Error marking attendance";
+        message.style.color = "red";
+    }
+});
+
+/* ---------- LOAD ATTENDANCE ---------- */
+async function loadAttendance() {
+    const empId = document.getElementById("searchEmployee").value;
+    const table = document.getElementById("attendanceTable");
+
+    table.innerHTML = "<tr><td colspan='2'>Loading...</td></tr>";
+
+    const res = await fetch(`/attendance/${empId}`);
+    const data = await res.json();
+
+    table.innerHTML = "";
+
+    if (data.length === 0) {
+        table.innerHTML = "<tr><td colspan='2'>No records found</td></tr>";
+        return;
+    }
+
+    data.forEach(record => {
+        table.innerHTML += `
+            <tr>
+                <td>${record.date}</td>
+                <td>${record.status}</td>
+            </tr>
+        `;
+    });
+}
+</script>
+
+{% endblock %}

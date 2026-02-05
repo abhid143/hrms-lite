@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Employee Management</h2>
+
+<div class="card">
+    <h3>Add Employee</h3>
+
+    <form id="employeeForm">
+        <input type="text" placeholder="Employee ID" id="employee_id" required>
+        <input type="text" placeholder="Full Name" id="full_name" required>
+        <input type="email" placeholder="Email" id="email" required>
+        <input type="text" placeholder="Department" id="department" required>
+        <button type="submit">Add Employee</button>
+    </form>
+
+    <p id="employeeMessage"></p>
+</div>
+
+<div class="card">
+    <h3>Employee List</h3>
+    <table id="employeeTable">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Department</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <p id="emptyEmployees" class="muted"></p>
+</div>
+
+<script>
+async function loadEmployees() {
+    const res = await fetch("/employees");
+    const data = await res.json();
+    const tbody = document.querySelector("#employeeTable tbody");
+    tbody.innerHTML = "";
+
+    if (data.length === 0) {
+        document.getElementById("emptyEmployees").innerText = "No employees found.";
+        return;
+    }
+
+    document.getElementById("emptyEmployees").innerText = "";
+
+    data.forEach(emp => {
+        tbody.innerHTML += `
+        <tr>
+            <td>${emp.employee_id}</td>
+            <td>${emp.full_name}</td>
+            <td>${emp.email}</td>
+            <td>${emp.department}</td>
+            <td><button onclick="deleteEmployee('${emp.employee_id}')">Delete</button></td>
+        </tr>`;
+    });
+}
+
+async function deleteEmployee(id) {
+    if (!confirm("Delete this employee?")) return;
+    await fetch(`/employees/${id}`, { method: "DELETE" });
+    loadEmployees();
+}
+
+document.getElementById("employeeForm").addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const payload = {
+        employee_id: employee_id.value,
+        full_name: full_name.value,
+        email: email.value,
+        department: department.value
+    };
+
+    const res = await fetch("/employees", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+
+    const msg = document.getElementById("employeeMessage");
+    if (res.ok) {
+        msg.innerText = "Employee added successfully";
+        e.target.reset();
+        loadEmployees();
+    } else {
+        const err = await res.json();
+        msg.innerText = err.detail;
+    }
+});
+
+loadEmployees();
+</script>
+
+{% endblock %}
